@@ -4,8 +4,6 @@ const express = require("express");
 const app = express();
 const bodyParser = require("body-parser");
 const cors = require("cors");
-const { exec } = require("child_process");
-const path = require("path");
 
 const { MongoClient, ServerApiVersion } = require("mongodb");
 const port = 3001;
@@ -41,6 +39,9 @@ async function run() {
   }
 }
 run().catch(console.dir);
+
+// App token for search/album lookups without a Spotify login (same handler as on Vercel)
+app.get("/api/spotify-token", require("../api/spotify-token"));
 
 app.get("/api/get-user", async (req, res) => {
   const userId = req.query.userId;
@@ -123,28 +124,6 @@ app.post("/api/delete-poster", async (req, res) => {
   } catch (error) {
     res.status(500).send("Internal Server Error");
   }
-});
-
-app.get("/generate-image", (req, res) => {
-  const prompt = req.query.prompt;
-
-  if (!prompt) {
-    return res.status(400).send("Prompt is required");
-  }
-
-  const scriptPath = path.join(__dirname, "generate_image.py");
-  console.log(`Executing script: python3 "${scriptPath}" "${prompt}"`);
-
-  exec(`python3 "${scriptPath}" "${prompt}"`, (error, stdout, stderr) => {
-    if (error) {
-      console.error(`exec error: ${error}`);
-      return res.status(500).send(`Error generating image: ${stderr}`);
-    }
-
-    console.log(`stdout: ${stdout}`);
-    const imagePath = path.join(require("os").homedir(), stdout.trim());
-    res.sendFile(imagePath);
-  });
 });
 
 app.listen(port, () => {
