@@ -1,12 +1,10 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
 import "./Components.css";
+import { spotifyCatalogFetch } from "../utils/spotifyToken";
 import { Search, Download, Plus, X } from "react-bootstrap-icons";
 import html2canvas from "html2canvas";
 
 function Topster() {
-  const [token, setToken] = useState(null);
-  const navigate = useNavigate();
   const [gridSize, setGridSize] = useState(3); // 3x3 default
   const [albums, setAlbums] = useState(Array(9).fill(null));
   const [searchQuery, setSearchQuery] = useState("");
@@ -15,11 +13,6 @@ function Topster() {
   const [selectedSlot, setSelectedSlot] = useState(null);
   const [showTitle, setShowTitle] = useState(true);
   const [topsterTitle, setTopsterTitle] = useState("My Top Albums");
-
-  useEffect(() => {
-    const storedToken = localStorage.getItem("token");
-    setToken(storedToken);
-  }, []);
 
   useEffect(() => {
     // Resize albums array when grid size changes
@@ -39,34 +32,11 @@ function Topster() {
       return;
     }
 
-    if (!token) {
-      alert("Please login to Spotify to search for albums.");
-      navigate("/");
-      return;
-    }
-
     setIsSearching(true);
     try {
-      const response = await fetch(
+      const data = await spotifyCatalogFetch(
         `https://api.spotify.com/v1/search?q=${encodeURIComponent(query)}&type=album&limit=20`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        },
       );
-
-      if (response.status === 401) {
-        window.localStorage.removeItem("token");
-        navigate("/");
-        return;
-      }
-
-      if (!response.ok) {
-        throw new Error(`Spotify API error: ${response.status}`);
-      }
-
-      const data = await response.json();
       setSearchResults(data.albums.items);
     } catch (error) {
       console.error("Error searching albums:", error);

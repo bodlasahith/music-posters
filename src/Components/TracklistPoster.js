@@ -1,13 +1,12 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
 import "./Components.css";
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 import ColorThief from "colorthief";
+import { spotifyCatalogFetch } from "../utils/spotifyToken";
 import { FileMusic, Search, ArrowClockwise, Download, PaintBucket } from "react-bootstrap-icons";
 
 function TracklistPoster() {
-  const [token, setToken] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [searchResults, setSearchResults] = useState([]);
   const [showPoster, setShowPoster] = useState(false);
@@ -34,23 +33,10 @@ function TracklistPoster() {
     fontFamily: "Verdana, sans-serif",
     manualTextColor: false,
   });
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    const storedToken = localStorage.getItem("token");
-    setToken(storedToken);
-  }, []);
 
   const handleSearch = useCallback(async () => {
     if (!searchTerm) {
       alert("Please enter an artist before submitting.");
-      return;
-    }
-
-    if (!token) {
-      alert("Please login to Spotify to search for albums.");
-      window.localStorage.removeItem("token");
-      navigate("/");
       return;
     }
 
@@ -59,47 +45,19 @@ function TracklistPoster() {
     )}&type=album&limit=10`;
 
     try {
-      const response = await fetch(endpoint, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      if (response.status === 401) {
-        window.localStorage.removeItem("token");
-        navigate("/");
-      }
-
-      const data = await response.json();
+      const data = await spotifyCatalogFetch(endpoint);
       setSearchResults(data.albums.items.filter((item) => item.album_type !== "single"));
     } catch (error) {
       console.error("Error during Spotify search:", error);
     }
-  }, [searchTerm, token, navigate]);
+  }, [searchTerm]);
 
   const getTracks = async (albumId) => {
     if (showPoster) return;
 
-    if (!token) {
-      alert("Please login to Spotify to view album details.");
-      navigate("/");
-      return;
-    }
-
     const endpoint = `https://api.spotify.com/v1/albums/${albumId}`;
     try {
-      const response = await fetch(endpoint, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      if (response.status === 401) {
-        window.localStorage.removeItem("token");
-        navigate("/");
-      }
-
-      const data = await response.json();
+      const data = await spotifyCatalogFetch(endpoint);
       setAlbumCover(data.images[0].url);
       setAlbumName(data.name);
       setTracks(data.tracks.items);
