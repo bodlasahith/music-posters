@@ -134,10 +134,25 @@ function App() {
 
   return (
     <div className="landing">
-      <h1>Music Posters</h1>
-      <button onClick={login}>Login to Spotify</button>
-      <button onClick={() => navigate("/tracklist-poster")}>Create Poster Without Login</button>
-      <button onClick={() => navigate("/topster")}>Create Topster Without Login</button>
+      <div className="landing-content">
+        <h1>Music Posters</h1>
+        <p className="landing-tagline">
+          Turn albums and your Spotify listening into printable posters: album grids, tracklist
+          posters, and top-artist compilations.
+        </p>
+        <div className="landing-actions">
+          <button onClick={() => navigate("/tracklist-poster")}>Make a Tracklist Poster</button>
+          <button onClick={() => navigate("/topster")}>Make a Topster (album grid)</button>
+          <button className="landing-secondary" onClick={login}>
+            Login with Spotify
+          </button>
+        </div>
+        <p className="landing-note">
+          No login needed for tracklist posters and topsters. Login unlocks your top
+          artists, compilation posters and taste profile, but Spotify only lets apps like this
+          one sign in a handful of approved accounts, so most visitors can't log in yet.
+        </p>
+      </div>
     </div>
   );
 }
