@@ -2094,6 +2094,30 @@ body {
   width: 100%;
 }
 
+.landing-tagline {
+  margin: 0;
+  font-size: 1.1rem;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.landing button.landing-secondary {
+  background: transparent;
+  border: 2px solid rgba(255, 255, 255, 0.7);
+  box-shadow: none;
+}
+
+.landing button.landing-secondary:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.landing-note {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.7);
+}
+
 .nav-bar {
   min-height: var(--nav-height);
   left: 0;
