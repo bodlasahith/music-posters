@@ -16,6 +16,10 @@
   "routes": [
     { "handle": "filesystem" },
     {
+      "src": "/p/([^/]+)",
+      "dest": "/api/share.js?album=$1"
+    },
+    {
       "src": "/api/(.*)",
       "dest": "/api/$1.js"
     },
