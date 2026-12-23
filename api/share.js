@@ -7,7 +7,8 @@
 // then sends people on to /tracklist-poster?album=<albumId>, which opens the
 // poster. Crawlers don't run JS or follow meta refresh, so they keep the tags.
 //
-// The preview image is the album's Spotify cover, not a render of the poster.
+// The preview image is a 1200x630 render of the poster itself (api/og.js).
+// If that render fails, api/og.js redirects to the album's Spotify cover.
 
 const { getAppToken } = require("./spotify-token");
 
@@ -48,6 +49,7 @@ function renderPage({ title, description, image, pageUrl, target }) {
   const imageTags = image
     ? `
     <meta property="og:image" content="${escapeHtml(image.url)}" />
+    <meta property="og:image:type" content="${escapeHtml(image.type || "image/jpeg")}" />
     <meta property="og:image:width" content="${image.width || 640}" />
     <meta property="og:image:height" content="${image.height || 640}" />
     <meta property="og:image:alt" content="${t}" />
@@ -108,7 +110,9 @@ async function handler(req, res) {
     const year = (album.release_date || "").slice(0, 4);
     const trackCount = album.total_tracks || (album.tracks && album.tracks.total);
     const details = [year, trackCount ? `${trackCount} tracks` : null].filter(Boolean).join(" · ");
-    const image = (album.images || [])[0] || null;
+    const image = (album.images || []).length
+      ? { url: `${base}/api/og?album=${albumId}`, width: 1200, height: 630, type: "image/png" }
+      : null;
 
     // Album metadata changes rarely; let the CDN keep the page for a day.
     res.setHeader("Cache-Control", "public, s-maxage=86400, stale-while-revalidate=604800");
