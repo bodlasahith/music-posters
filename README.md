@@ -8,7 +8,7 @@ https://github.com/user-attachments/assets/b08b7f71-b2f1-402a-80a0-3e18c7eb87c1
 
 ## Try it (no login needed)
 
-- **Tracklist poster:** search any album, and the poster picks its colors from the cover art. Tweak gradient, border and font, then download a PNG or PDF.
+- **Tracklist poster:** search any album, and the poster picks its colors from the cover art. Tweak gradient, border and font, then download a PNG or PDF, or hit **Copy Share Link** for a `/p/<album>` link whose preview card is the poster itself.
 - **Topster:** build a 3×3 to 5×5 grid of album covers, add a title, download it.
 
 These two use the Spotify catalog through an app token, so they work for everyone.
@@ -20,6 +20,7 @@ The login-only tools (your top artists and albums, compilation posters, taste pr
 ## What's technically interesting
 
 - **Two token paths.** Logged-in users use Spotify's PKCE flow entirely in the browser (no client secret on the client). Everyone else gets a short-lived Client Credentials token from a small serverless function (`api/spotify-token.js`) that keeps the secret on the server and caches the token until it expires.
+- **Link previews for a single-page app.** Every route of a React SPA serves the same `index.html`, so shared links all preview the same. `/p/<albumId>` is instead a serverless function (`api/share.js`) that looks the album up and returns Open Graph / Twitter tags for it (crawlers read those), plus a redirect that sends people to `/tracklist-poster?album=<id>`, which rebuilds the poster. The card image is `api/og.js`: a 1200×630 PNG of the poster (cover, numbered tracklist, title block) laid out as plain element objects and rendered by `@vercel/og` (Satori + resvg) in a Node function, with no headless browser. If the render fails it redirects to the album cover.
 - **Color extraction.** ColorThief samples the album art and the tracklist poster builds its gradient and text colors from the palette, with manual overrides.
 - **Print-sized export.** Posters render as DOM, then html2canvas + jsPDF export them at Letter, Ledger, 18×24", 24×36" and 27×40".
 

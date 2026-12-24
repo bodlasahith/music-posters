@@ -42,6 +42,13 @@ run().catch(console.dir);
 
 // App token for search/album lookups without a Spotify login (same handler as on Vercel)
 app.get("/api/spotify-token", require("../api/spotify-token"));
+// Share links (/p/<albumId>), same handler Vercel routes in vercel.json
+app.get("/p/:album", (req, res) => {
+  req.query.album = req.params.album;
+  return require("../api/share")(req, res);
+});
+// Link-preview PNG the share page points og:image at (api/og.js)
+app.get("/api/og", require("../api/og"));
 
 app.get("/api/get-user", async (req, res) => {
   const userId = req.query.userId;

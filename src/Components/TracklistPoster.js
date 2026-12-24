@@ -4,7 +4,17 @@ import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 import ColorThief from "colorthief";
 import { spotifyCatalogFetch } from "../utils/spotifyToken";
-import { FileMusic, Search, ArrowClockwise, Download, PaintBucket } from "react-bootstrap-icons";
+import {
+  FileMusic,
+  Search,
+  ArrowClockwise,
+  Download,
+  PaintBucket,
+  Link45deg,
+} from "react-bootstrap-icons";
+
+// Spotify album IDs are 22 base-62 characters
+const ALBUM_ID_RE = /^[A-Za-z0-9]{22}$/;
 
 function TracklistPoster() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -20,6 +30,8 @@ function TracklistPoster() {
   const [albumColors, setAlbumColors] = useState([]);
   const [artists, setArtists] = useState([]);
   const [textColor, setTextColor] = useState("#ffffff");
+  const [albumId, setAlbumId] = useState(null);
+  const [linkCopied, setLinkCopied] = useState(false);
   const [customizations, setCustomizations] = useState({
     bgColor1: null,
     bgColor2: null,
@@ -64,6 +76,9 @@ function TracklistPoster() {
       setArtists(data.artists.map((artist) => artist.name).join(", "));
       setAlbumDate(data.release_date);
       setLabel(data.label);
+      setAlbumId(albumId);
+      // Make the address bar shareable: /tracklist-poster?album=<id> reopens this poster
+      window.history.replaceState(null, "", `${window.location.pathname}?album=${albumId}`);
 
       let totalDuration = 0;
       data.tracks.items.forEach((track) => {
@@ -132,6 +147,28 @@ function TracklistPoster() {
       }
     }
   }, [textColor]);
+
+  // Deep link: /tracklist-poster?album=<id> (what /p/<id> share links redirect to)
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("album");
+    if (id && ALBUM_ID_RE.test(id)) {
+      getTracks(id);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // /p/<id> serves link-preview tags (album art + title) to crawlers, then
+  // redirects people here, so it's the URL to share.
+  const copyShareLink = async () => {
+    const url = `${window.location.origin}/p/${albumId}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setLinkCopied(true);
+      setTimeout(() => setLinkCopied(false), 2000);
+    } catch (_) {
+      window.prompt("Copy this link:", url);
+    }
+  };
 
   useEffect(() => {
     if (showPoster && !overflowAdjusted) {
@@ -713,7 +750,7 @@ function TracklistPoster() {
               onMouseLeave={(e) => {
                 e.target.style.backgroundColor = "#143f9d";
               }}
-              onClick={() => window.location.reload()}
+              onClick={() => window.location.assign(window.location.pathname)}
             >
               <ArrowClockwise style={{ marginRight: "0.5rem", backgroundColor: "transparent" }} />
               Search Again
@@ -731,6 +768,20 @@ function TracklistPoster() {
             >
               <Download style={{ marginRight: "0.5rem", backgroundColor: "transparent" }} />
               Download Poster
+            </button>
+          )}
+          {showPoster && albumId && (
+            <button
+              style={{
+                display: "flex",
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+              onClick={copyShareLink}
+            >
+              <Link45deg style={{ marginRight: "0.5rem", backgroundColor: "transparent" }} />
+              {linkCopied ? "Link copied" : "Copy Share Link"}
             </button>
           )}
         </div>
