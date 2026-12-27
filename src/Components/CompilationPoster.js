@@ -3,9 +3,9 @@ import { useNavigate } from "react-router-dom";
 import "./Components.css";
 import { BorderAll, ArrowRight, Download, Save } from "react-bootstrap-icons";
 import html2canvas from "html2canvas";
-import jsPDF from "jspdf";
 import axios from "axios";
 import { API_ENDPOINTS } from "../config/api";
+import { downloadPosterPdf } from "../utils/exportPoster";
 
 function CompilationPoster() {
   const [token, setToken] = useState(null);
@@ -174,37 +174,11 @@ function CompilationPoster() {
 
   const downloadPosterAsPDF = () => {
     const input = document.querySelector(".compilation-content");
-    const images = input.getElementsByTagName("img");
-
-    const waitForImagesToLoad = (images) => {
-      return Promise.all(
-        Array.from(images).map((img) => {
-          if (img.complete) {
-            return Promise.resolve();
-          }
-          return new Promise((resolve) => {
-            img.onload = resolve;
-          });
-        })
-      );
-    };
-
-    waitForImagesToLoad(images).then(() => {
-      html2canvas(input, { useCORS: true }).then((canvas) => {
-        const imgData = canvas.toDataURL("image/png");
-
-        const pdf = new jsPDF({
-          orientation: "portrait",
-          unit: "mm",
-          format: rawDimensions,
-        });
-        const imgProps = pdf.getImageProperties(imgData);
-        const pdfWidth = pdf.internal.pageSize.getWidth();
-        const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
-        pdf.addImage(imgData, "PNG", 0, 0, pdfWidth, pdfHeight);
-        pdf.save("compilation_poster.pdf");
-      });
-    });
+    if (!input) return;
+    // Page is the chosen print width; its height follows the rendered poster.
+    downloadPosterPdf(input, { widthMm: rawDimensions[0], filename: "compilation_poster.pdf" }).catch((error) =>
+      console.error("Error downloading poster:", error),
+    );
   };
 
   const storePosters = async () => {
