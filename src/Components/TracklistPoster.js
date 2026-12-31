@@ -1,7 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
 import "./Components.css";
-import html2canvas from "html2canvas";
-import jsPDF from "jspdf";
 import ColorThief from "colorthief";
 import { spotifyCatalogFetch } from "../utils/spotifyToken";
 import {
@@ -12,6 +10,7 @@ import {
   PaintBucket,
   Link45deg,
 } from "react-bootstrap-icons";
+import { downloadPosterPdf } from "../utils/exportPoster";
 
 // Spotify album IDs are 22 base-62 characters
 const ALBUM_ID_RE = /^[A-Za-z0-9]{22}$/;
@@ -243,37 +242,12 @@ function TracklistPoster() {
 
   const downloadPosterAsPDF = () => {
     const input = document.querySelector(".poster-content");
-    const images = input.getElementsByTagName("img");
-
-    const waitForImagesToLoad = (images) => {
-      return Promise.all(
-        Array.from(images).map((img) => {
-          if (img.complete) {
-            return Promise.resolve();
-          }
-          return new Promise((resolve) => {
-            img.onload = resolve;
-          });
-        }),
-      );
-    };
-
-    waitForImagesToLoad(images).then(() => {
-      html2canvas(input, { useCORS: true }).then((canvas) => {
-        const imgData = canvas.toDataURL("image/png");
-        const pdf = new jsPDF({
-          orientation: "portrait",
-          unit: "mm",
-          format: [215.9, 278.5],
-        });
-        const imgProps = pdf.getImageProperties(imgData);
-        const pdfWidth = pdf.internal.pageSize.getWidth();
-        const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
-        const pdfName = albumName.toLowerCase().replace(/ /g, "_") + "_tracklist.pdf";
-        pdf.addImage(imgData, "PNG", 0, 0, pdfWidth, pdfHeight);
-        pdf.save(pdfName);
-      });
-    });
+    if (!input) return;
+    const pdfName = albumName.toLowerCase().replace(/ /g, "_") + "_tracklist.pdf";
+    // 8.5in wide; the page height follows the poster (it used to be cut off at 278.5mm).
+    downloadPosterPdf(input, { widthMm: 215.9, filename: pdfName }).catch((error) =>
+      console.error("Error downloading poster:", error),
+    );
   };
 
   const getDominantColors = async () => {
