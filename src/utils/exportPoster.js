@@ -62,3 +62,41 @@ export async function downloadPosterPdf(element, { widthMm, filename, background
   pdf.save(filename);
   return { canvasWidth: canvas.width, canvasHeight: canvas.height, pageMm: [w, h] };
 }
+
+// ---- Saving a poster to the profile ----
+// Saved posters travel as a data URL in one JSON request (Vercel caps a
+// function's request body at 4.5 MB) and all live inside the user's MongoDB
+// document (16 MB cap), which Profile loads in full. So the saved copy is a
+// fixed-size JPEG preview, not a device-dependent PNG: before this, the size
+// depended on the phone's pixel ratio and the PNG encoder.
+export const SAVE_WIDTH_PX = 600;
+export const SAVE_MAX_CHARS = 1_500_000; // ~1.1 MB of JPEG per saved poster
+
+// html2canvas scale that renders `cssWidth` at `targetPx` pixels wide.
+export function saveScale(cssWidth, targetPx = SAVE_WIDTH_PX) {
+  if (!(cssWidth > 0)) return 1;
+  return targetPx / cssWidth;
+}
+
+// Encode `canvas` as JPEG, lowering quality until it fits `maxChars`.
+// Returns null if it can't (the caller tells the user instead of failing silently).
+export function encodeForSaving(canvas, maxChars = SAVE_MAX_CHARS) {
+  for (const q of [0.85, 0.7, 0.55, 0.4]) {
+    const url = canvas.toDataURL("image/jpeg", q);
+    if (url.length <= maxChars) return url;
+  }
+  return null;
+}
+
+// Render `element` as a profile-sized JPEG data URL.
+export async function posterImageForSaving(element, { backgroundColor = "#000000" } = {}) {
+  const { default: html2canvas } = await import("html2canvas");
+  await waitForImages(element);
+  const rect = element.getBoundingClientRect();
+  const canvas = await html2canvas(element, {
+    useCORS: true,
+    backgroundColor,
+    scale: saveScale(rect.width),
+  });
+  return encodeForSaving(canvas);
+}

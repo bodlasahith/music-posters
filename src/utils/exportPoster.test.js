@@ -27,3 +27,22 @@ describe("pageSizeMm", () => {
     // The old fixed 215.9 x 278.5 page was ~16mm shorter than this poster.
   });
 });
+
+describe("saving to the profile", () => {
+  const { saveScale, encodeForSaving, SAVE_WIDTH_PX, SAVE_MAX_CHARS } = require("./exportPoster");
+
+  test("saved copy is the same width on every device", () => {
+    expect(300 * saveScale(300)).toBe(SAVE_WIDTH_PX);
+    expect(saveScale(0)).toBe(1);
+  });
+
+  test("encodeForSaving lowers JPEG quality until it fits, else gives up", () => {
+    const sizes = { 0.85: 2_000_000, 0.7: 1_400_000, 0.55: 900_000, 0.4: 600_000 };
+    const canvas = { toDataURL: jest.fn((type, q) => "x".repeat(sizes[q])) };
+    expect(encodeForSaving(canvas).length).toBe(1_400_000);
+    expect(canvas.toDataURL).toHaveBeenCalledWith("image/jpeg", 0.85);
+    expect(canvas.toDataURL).toHaveBeenLastCalledWith("image/jpeg", 0.7);
+    expect(encodeForSaving(canvas, 100)).toBeNull();
+    expect(SAVE_MAX_CHARS).toBeLessThan(4_500_000);
+  });
+});

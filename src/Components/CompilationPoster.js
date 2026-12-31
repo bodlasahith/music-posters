@@ -2,10 +2,9 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import "./Components.css";
 import { BorderAll, ArrowRight, Download, Save } from "react-bootstrap-icons";
-import html2canvas from "html2canvas";
 import axios from "axios";
 import { API_ENDPOINTS } from "../config/api";
-import { downloadPosterPdf } from "../utils/exportPoster";
+import { downloadPosterPdf, posterImageForSaving } from "../utils/exportPoster";
 
 function CompilationPoster() {
   const [token, setToken] = useState(null);
@@ -21,6 +20,7 @@ function CompilationPoster() {
   const [selectedNumber, setSelectedNumber] = useState(1);
   const [selectedDimensions, setSelectedDimensions] = useState(38.8);
   const [captionFontSize, setCaptionFontSize] = useState(0.2);
+  const [saving, setSaving] = useState(false);
 
   let currentDate = new Date();
 
@@ -182,22 +182,40 @@ function CompilationPoster() {
   };
 
   const storePosters = async () => {
+    if (saving) return;
     const poster = document.querySelector(".compilation-content");
+    const userId = window.localStorage.getItem("userId");
+    if (!poster) return;
+    if (!userId) {
+      alert("Log in with Spotify to save posters to your profile.");
+      return;
+    }
 
-    html2canvas(poster, { useCORS: true }).then((canvas) => {
-      const imgData = canvas.toDataURL("image/png");
-      const userId = window.localStorage.getItem("userId");
-
-      try {
-        axios.post(API_ENDPOINTS.ADD_POSTER, {
-          userId: userId,
-          poster: { id: Date.now().toString(), data: imgData },
-        });
-        alert("Poster saved to profile!");
-      } catch (error) {
-        console.error("Error storing poster:", error);
+    // Before this, the alert said "saved" before the request was even sent,
+    // and a failed render or upload only reached the console.
+    setSaving(true);
+    try {
+      const data = await posterImageForSaving(poster);
+      if (!data) {
+        alert("This poster is too detailed to save. Try Download instead.");
+        return;
       }
-    });
+      await axios.post(API_ENDPOINTS.ADD_POSTER, {
+        userId: userId,
+        poster: { id: Date.now().toString(), data },
+      });
+      alert("Poster saved to your profile!");
+    } catch (error) {
+      console.error("Error storing poster:", error);
+      const status = error.response && error.response.status;
+      alert(
+        status === 404
+          ? "Couldn't find your profile. Log in again, then save."
+          : "Couldn't save the poster. Check your connection and try again.",
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -308,8 +326,9 @@ function CompilationPoster() {
                 e.target.style.backgroundColor = "#cd00f1";
               }}
               onClick={storePosters}
+              disabled={saving}
             >
-              Save Locally
+              {saving ? "Saving…" : "Save to Profile"}
               <Save style={{ marginLeft: "0.5rem", backgroundColor: "none" }} />
             </button>
           )}
